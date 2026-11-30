@@ -153,7 +153,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: a3b041f7e9196da4f8f3824b958a51c0, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -212,7 +212,6 @@ MonoBehaviour:
   nombreTarea: "Tarea f\xEDsica"
   rolRequerido: 0
   duracionBase: 5
-  alturaMaxima: 0.9
   audioSource: {fileID: 7510932052966686630}
   sonidoSalida: {fileID: 8300000, guid: 740ac4d8462105f489b781ca7b66c6be, type: 3}
 --- !u!54 &4111423100960511504
@@ -615,8 +614,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 4278190080
+  m_fontColor: {r: 0, g: 0, b: 0, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:
