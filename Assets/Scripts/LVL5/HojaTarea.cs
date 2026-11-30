@@ -1,11 +1,10 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
-using TMPro;
 
 public class HojaTarea : MonoBehaviour
 {
     [Header("UI")]
-    [SerializeField] private TMP_Text textoTarea;
+    [SerializeField] private SpriteRenderer imagenHoja;
 
     public string nombreTarea = "Tarea física";
     public RolTarea rolRequerido = RolTarea.Programador;
@@ -41,10 +40,12 @@ public class HojaTarea : MonoBehaviour
         if (jugador != null) jugador.AgarrarTarea(grab, args.interactorObject.transform);
     }
 
-    public void ActualizarTexto()
+    public void ActualizarImagen(Sprite sprite)
     {
-        if (textoTarea != null)
-            textoTarea.text = nombreTarea;
+        if (imagenHoja != null && sprite != null)
+            imagenHoja.sprite = sprite;
+        else if (sprite == null)
+            Debug.LogWarning($"[HojaTarea] No se encontró el sprite para la tarea: {nombreTarea}");
     }
 
     void OnRelease(SelectExitEventArgs args)
