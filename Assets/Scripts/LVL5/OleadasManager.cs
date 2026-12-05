@@ -21,6 +21,7 @@ public class OleadasManager : MonoBehaviour
     [SerializeField] private TMP_Text textoEntrega;
     [SerializeField] private TMP_Text textoMensaje;
     [SerializeField] private Image circuloProgreso;
+    [SerializeField] private GameObject fondoTemporizador;
 
     [Header("Tiempos de mensajes")]
     [SerializeField] private float duracionMensajeEntregaCompletada = 2f;
@@ -219,6 +220,7 @@ public class OleadasManager : MonoBehaviour
         if (textoMensaje != null) textoMensaje.gameObject.SetActive(false);
         if (textoEntrega != null) textoEntrega.gameObject.SetActive(false);
         if (circuloProgreso != null) circuloProgreso.gameObject.SetActive(false);
+        if (fondoTemporizador != null) fondoTemporizador.SetActive(false);
 
         // Crear el HUD del tutorial (sin efecto de blanco y negro; se usa resplandor).
         CrearCanvasTutorial();
@@ -829,6 +831,9 @@ public class OleadasManager : MonoBehaviour
 
         if (circuloProgreso != null)
             circuloProgreso.gameObject.SetActive(false);
+        
+        if (fondoTemporizador != null)
+            fondoTemporizador.SetActive(false);
     }
 
     private void LimpiarMensaje()
@@ -842,6 +847,9 @@ public class OleadasManager : MonoBehaviour
 
         if (circuloProgreso != null)
             circuloProgreso.gameObject.SetActive(true);
+        
+        if (fondoTemporizador != null)
+            fondoTemporizador.SetActive(true);
     }
 
     // ---------------------------------------------------------
