@@ -1,6 +1,9 @@
 using System.Collections;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit.UI;
 using TMPro;
 
 public class OleadasManager : MonoBehaviour
@@ -115,6 +118,10 @@ public class OleadasManager : MonoBehaviour
     private SpriteRenderer resplandorRenderer;
     private Vector3 centroResplandor;
 
+    // Menú inicial antes del tutorial
+    private bool menuInicioActivo = false;
+    private Canvas canvasMenuInicio;
+
     public static OleadasManager Instancia { get; private set; }
 
     private void Awake()
@@ -139,11 +146,14 @@ public class OleadasManager : MonoBehaviour
         // Compartir la animación de recreo global con todos los compañeros.
         Compañero.AnimacionRecreoGlobal = animacionRecreoGlobal;
 
-        IniciarTutorial();
+        MostrarMenuInicio();
     }
 
     private void Update()
     {
+        if (menuInicioActivo)
+            return;
+
         if (tutorialActivo)
         {
             // Durante el tutorial, esperar a que el jugador mande al programador a recreo.
@@ -198,6 +208,299 @@ public class OleadasManager : MonoBehaviour
         {
             CompletarEntrega();
         }
+    }
+
+    // ---------------------------------------------------------
+    // MENÚ INICIAL (antes del tutorial)
+    // ---------------------------------------------------------
+
+    private void MostrarMenuInicio()
+    {
+        menuInicioActivo = true;
+        tutorialActivo = false;
+        entregaActiva = false;
+
+        if (generadorTareas != null)
+            generadorTareas.enabled = false;
+
+        if (todosLosCompanieros != null)
+        {
+            foreach (var c in todosLosCompanieros)
+            {
+                if (c != null)
+                    c.SetActive(false);
+            }
+        }
+
+        // Ocultar la UI diegética hasta que empiece el juego.
+        if (textoMensaje != null) textoMensaje.gameObject.SetActive(false);
+        if (textoEntrega != null) textoEntrega.gameObject.SetActive(false);
+        if (circuloProgreso != null) circuloProgreso.gameObject.SetActive(false);
+        if (fondoTemporizador != null) fondoTemporizador.SetActive(false);
+
+        AsegurarXRUIInputModule();
+        CrearCanvasMenuInicio();
+        StartCoroutine(RecentrarMenuTrasReset());
+    }
+
+    private void AsegurarXRUIInputModule()
+    {
+        EventSystem es = EventSystem.current;
+        if (es == null)
+            es = FindObjectOfType<EventSystem>();
+        if (es == null)
+            return;
+
+        if (es.GetComponent<XRUIInputModule>() == null)
+        {
+            StandaloneInputModule legacy = es.GetComponent<StandaloneInputModule>();
+            if (legacy != null)
+                Destroy(legacy);
+
+            XRUIInputModule xrInput = es.gameObject.AddComponent<XRUIInputModule>();
+            xrInput.enableXRInput = true;
+            xrInput.enableMouseInput = true;
+            xrInput.enableTouchInput = true;
+            xrInput.enableBuiltinActionsAsFallback = true;
+        }
+    }
+
+    private void CrearCanvasMenuInicio()
+    {
+        if (canvasMenuInicio != null)
+            return;
+
+        Camera camara = Camera.main;
+        if (camara == null)
+        {
+            Debug.LogError("No hay cámara con tag MainCamera.");
+            return;
+        }
+
+        Sprite spriteCartel = Resources.Load<Sprite>("Cartel_Menu");
+        float ancho = spriteCartel != null ? spriteCartel.rect.width : 1024f;
+        float alto = spriteCartel != null ? spriteCartel.rect.height : 716f;
+
+        var goCanvas = new GameObject("CanvasMenuInicio", typeof(RectTransform));
+        int uiLayer = LayerMask.NameToLayer("UI");
+        if (uiLayer >= 0)
+            goCanvas.layer = uiLayer;
+
+        canvasMenuInicio = goCanvas.AddComponent<Canvas>();
+        canvasMenuInicio.renderMode = RenderMode.WorldSpace;
+        canvasMenuInicio.worldCamera = camara;
+        canvasMenuInicio.overrideSorting = true;
+        canvasMenuInicio.sortingOrder = 250;
+
+        goCanvas.AddComponent<TrackedDeviceGraphicRaycaster>();
+
+        var canvasRect = goCanvas.GetComponent<RectTransform>();
+        canvasRect.sizeDelta = new Vector2(ancho, alto);
+        goCanvas.transform.localScale = Vector3.one * 0.002f;
+        PosicionarMenuFrenteACamara(camara);
+
+        // Imagen de fondo con el cartel del menú
+        var goImagen = new GameObject("ImagenCartelMenu", typeof(RectTransform), typeof(Image));
+        if (uiLayer >= 0)
+            goImagen.layer = uiLayer;
+        goImagen.transform.SetParent(goCanvas.transform, false);
+        var img = goImagen.GetComponent<Image>();
+        img.sprite = spriteCartel;
+        img.preserveAspect = true;
+        img.color = spriteCartel != null ? Color.white : new Color(0.15f, 0.15f, 0.2f, 0.92f);
+
+        var imgRect = goImagen.GetComponent<RectTransform>();
+        imgRect.anchorMin = Vector2.zero;
+        imgRect.anchorMax = Vector2.one;
+        imgRect.offsetMin = Vector2.zero;
+        imgRect.offsetMax = Vector2.zero;
+
+        Sprite spriteBotonRedondeado = CrearSpriteBotonRedondeado();
+
+        // Botones alineados sobre las áreas "VOLVER" y "JUGAR" del cartel
+        CrearBotonMenu(
+            goImagen.transform,
+            "BotonVolver",
+            new Vector2(0.1680f, 0.1001f),
+            new Vector2(0.4733f, 0.2299f),
+            spriteBotonRedondeado,
+            uiLayer,
+            VolverALevelSelect
+        );
+
+        CrearBotonMenu(
+            goImagen.transform,
+            "BotonJugar",
+            new Vector2(0.5268f, 0.1001f),
+            new Vector2(0.8320f, 0.2299f),
+            spriteBotonRedondeado,
+            uiLayer,
+            ComenzarDesdeMenu
+        );
+    }
+
+    private void CrearBotonMenu(Transform parent, string nombre, Vector2 anchorMin, Vector2 anchorMax, Sprite spriteRedondeado, int uiLayer, UnityEngine.Events.UnityAction onClick)
+    {
+        var goBtn = new GameObject(nombre, typeof(RectTransform), typeof(Image), typeof(Button));
+        if (uiLayer >= 0)
+            goBtn.layer = uiLayer;
+        goBtn.transform.SetParent(parent, false);
+
+        var rect = goBtn.GetComponent<RectTransform>();
+        rect.anchorMin = anchorMin;
+        rect.anchorMax = anchorMax;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        var img = goBtn.GetComponent<Image>();
+        img.sprite = spriteRedondeado;
+        img.type = spriteRedondeado != null ? Image.Type.Sliced : Image.Type.Simple;
+        img.color = Color.white;
+
+        var btn = goBtn.GetComponent<Button>();
+        ColorBlock colors = btn.colors;
+        colors.normalColor = new Color(1f, 1f, 1f, 0f);
+        colors.highlightedColor = new Color(1f, 1f, 1f, 0.36f);
+        colors.pressedColor = new Color(1f, 1f, 1f, 0.55f);
+        colors.selectedColor = new Color(1f, 1f, 1f, 0.36f);
+        colors.colorMultiplier = 1f;
+        colors.fadeDuration = 0.08f;
+        btn.colors = colors;
+        btn.onClick.AddListener(onClick);
+
+        // Borde brillante visible solo al pasar el puntero / rayo VR por encima
+        var goBorde = new GameObject("BordeHover", typeof(RectTransform), typeof(Image));
+        if (uiLayer >= 0)
+            goBorde.layer = uiLayer;
+        goBorde.transform.SetParent(goBtn.transform, false);
+        var bordeRect = goBorde.GetComponent<RectTransform>();
+        bordeRect.anchorMin = Vector2.zero;
+        bordeRect.anchorMax = Vector2.one;
+        bordeRect.offsetMin = new Vector2(-4f, -4f);
+        bordeRect.offsetMax = new Vector2(4f, 4f);
+
+        var bordeImg = goBorde.GetComponent<Image>();
+        bordeImg.sprite = CrearSpriteBordeRedondeado();
+        bordeImg.type = Image.Type.Sliced;
+        bordeImg.color = new Color(1f, 1f, 1f, 0.9f);
+        bordeImg.raycastTarget = false;
+        goBorde.SetActive(false);
+
+        var hover = goBtn.AddComponent<BotonMenuHoverEffect>();
+        hover.Inicializar(goBorde);
+    }
+
+    private static Sprite CrearSpriteBotonRedondeado()
+    {
+        return CrearSpriteRedondeado(64, 64, 20, false, 0);
+    }
+
+    private static Sprite CrearSpriteBordeRedondeado()
+    {
+        return CrearSpriteRedondeado(64, 64, 22, true, 4);
+    }
+
+    private static Sprite CrearSpriteRedondeado(int w, int h, int radio, bool soloBorde, int grosorBorde)
+    {
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        for (int y = 0; y < h; y++)
+        {
+            for (int x = 0; x < w; x++)
+            {
+                float dx = Mathf.Max(0f, Mathf.Max(radio - x - 0.5f, x + 0.5f - (w - radio)));
+                float dy = Mathf.Max(0f, Mathf.Max(radio - y - 0.5f, y + 0.5f - (h - radio)));
+                float dist = Mathf.Sqrt(dx * dx + dy * dy);
+
+                float alphaExterior = Mathf.Clamp01(radio - dist + 0.5f);
+                float alpha = alphaExterior;
+
+                if (soloBorde)
+                {
+                    float radioInterno = Mathf.Max(1f, radio - grosorBorde);
+                    float alphaInterior = Mathf.Clamp01(radioInterno - dist + 0.5f);
+                    alpha = Mathf.Clamp01(alphaExterior - alphaInterior);
+                }
+
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+            }
+        }
+
+        tex.Apply();
+        int b = radio;
+        return Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, new Vector4(b, b, b, b));
+    }
+
+    private class BotonMenuHoverEffect : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+    {
+        private GameObject bordeHover;
+        private Vector3 escalaBase = Vector3.one;
+
+        public void Inicializar(GameObject borde)
+        {
+            bordeHover = borde;
+            escalaBase = transform.localScale;
+        }
+
+        public void OnPointerEnter(PointerEventData eventData)
+        {
+            if (bordeHover != null)
+                bordeHover.SetActive(true);
+            transform.localScale = escalaBase * 1.05f;
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            if (bordeHover != null)
+                bordeHover.SetActive(false);
+            transform.localScale = escalaBase;
+        }
+    }
+
+    private void PosicionarMenuFrenteACamara(Camera camara)
+    {
+        if (canvasMenuInicio == null || camara == null)
+            return;
+
+        Vector3 forwardHorizontal = camara.transform.forward;
+        forwardHorizontal.y = 0f;
+        if (forwardHorizontal.sqrMagnitude < 0.0001f)
+            forwardHorizontal = Vector3.forward;
+        forwardHorizontal.Normalize();
+
+        Vector3 pos = camara.transform.position + forwardHorizontal * 2.2f;
+        pos.y = camara.transform.position.y;
+        canvasMenuInicio.transform.position = pos;
+        canvasMenuInicio.transform.rotation = Quaternion.LookRotation(forwardHorizontal, Vector3.up);
+    }
+
+    private IEnumerator RecentrarMenuTrasReset()
+    {
+        // ResetPlayerPosition.ResetPosition() se ejecuta 0.5s después de OnEnable.
+        yield return new WaitForSeconds(0.55f);
+        if (menuInicioActivo && canvasMenuInicio != null && Camera.main != null)
+            PosicionarMenuFrenteACamara(Camera.main);
+    }
+
+    private void ComenzarDesdeMenu()
+    {
+        if (!menuInicioActivo)
+            return;
+
+        menuInicioActivo = false;
+        if (canvasMenuInicio != null)
+        {
+            Destroy(canvasMenuInicio.gameObject);
+            canvasMenuInicio = null;
+        }
+
+        IniciarTutorial();
+    }
+
+    private void VolverALevelSelect()
+    {
+        SceneManager.LoadScene("LevelSelect");
     }
 
     // ---------------------------------------------------------
