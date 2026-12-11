@@ -68,6 +68,9 @@ public class OleadasManager : MonoBehaviour
     [SerializeField] private float alturaHUD = 0f;
     [SerializeField] private Vector2 tamanoHUD = new Vector2(1200f, 180f);
 
+    [Header("Tutorial - PNGs (uno por paso, en orden)")]
+    [SerializeField] private Sprite[] slidesTutorial = new Sprite[8];
+
     [Header("Final")]
     [SerializeField] private GameObject cartelGanaste;
     [SerializeField] private GameObject cartelPerdiste;
@@ -99,6 +102,7 @@ public class OleadasManager : MonoBehaviour
     private Canvas canvasTutorial;
     private TextMeshProUGUI textoTutorial;
     private GameObject panelTutorial;
+    private Image imagenTutorial;
     private GameObject flechaRoja;
     private SpriteRenderer flechaRenderer;
     private Transform objetivoResaltado;
@@ -230,18 +234,18 @@ public class OleadasManager : MonoBehaviour
 
     private IEnumerator SecuenciaInicioTutorial()
     {
-        MostrarDialogo("¡Es tu primer día de pasantía!");
+        MostrarDialogo(0, "¡Es tu primer día de pasantía!");
         yield return new WaitForSeconds(6f);
 
-        MostrarDialogo("Asigna las tareas que lleguen a los roles.");
+        MostrarDialogo(1, "Asigna las tareas que lleguen a los roles.");
         yield return new WaitForSeconds(5f);
 
-        MostrarDialogo("Mira la pizarra de tu izquierda para ver sus colores.");
+        MostrarDialogo(2, "Mira la pizarra de tu izquierda para ver sus colores.");
         yield return new WaitForSeconds(5f);
 
         CrearTareaTutorial();
         ResaltarObjeto(tareaTutorialInstancia);
-        MostrarDialogo("Para agarrar la tarea acercá la mano y mantené apretado el botón de agarre (lateral).");
+        MostrarDialogo(3, "Para agarrar la tarea acercá la mano y mantené apretado el botón de agarre (lateral).");
     }
 
     private void CrearTareaTutorial()
@@ -276,7 +280,7 @@ public class OleadasManager : MonoBehaviour
             DejarDeResaltar();
             ResaltarObjeto(programador);
             MostrarFlecha(programador != null ? programador.transform : null);
-            MostrarDialogo("La tarea es para el programador. Apunta a él y suelta la tarea.");
+            MostrarDialogo(4, "La tarea es para el programador. Apunta a él y suelta la tarea.");
         }
     }
 
@@ -288,15 +292,15 @@ public class OleadasManager : MonoBehaviour
             DejarDeResaltar();
             OcultarFlecha();
             ResaltarObjeto(programador);
-            MostrarDialogo("Con la pistola podés enviarlo a recrearse para que recuperen su barra de energía. Si se les acaba, se duermen por mucho tiempo");
+            MostrarDialogo(5, "Con la pistola podés enviarlo a recrearse para que recuperen su barra de energía. Si se les acaba, se duermen por mucho tiempo");
         }
     }
 
     private IEnumerator SecuenciaTutorial()
     {
-        MostrarDialogo("¡Perfecto! Ahora empieza el trabajo real.");
+        MostrarDialogo(6, "¡Perfecto! Ahora empieza el trabajo real.");
         yield return new WaitForSeconds(3f);
-        MostrarDialogo("Recuerda: lee bien la tarea y asígnala a quien corresponda.");
+        MostrarDialogo(7, "Recuerda: lee bien la tarea y asígnala a quien corresponda.");
         yield return new WaitForSeconds(3f);
         StartCoroutine(FinalizarTutorial());
     }
@@ -330,10 +334,24 @@ public class OleadasManager : MonoBehaviour
     // UI DEL TUTORIAL (HUD) + EFECTOS VISUALES
     // ---------------------------------------------------------
 
-    private void MostrarDialogo(string mensaje)
+    // Muestra el PNG del paso. Si falta, usa el panel negro con texto.
+    private void MostrarDialogo(int paso, string mensajeRespaldo)
     {
-        if (textoTutorial != null)
-            textoTutorial.text = mensaje;
+        if (canvasTutorial == null) return;
+
+        Sprite slide = (slidesTutorial != null && paso < slidesTutorial.Length)
+            ? slidesTutorial[paso]
+            : null;
+
+        imagenTutorial.sprite = slide;
+        imagenTutorial.color = slide != null ? Color.white : new Color(0f, 0f, 0f, 0.72f);
+        textoTutorial.text = slide != null ? "" : mensajeRespaldo;
+
+        // El alto del canvas respeta la proporción del PNG.
+        float alto = slide != null
+            ? tamanoHUD.x * slide.rect.height / slide.rect.width
+            : tamanoHUD.y;
+        canvasTutorial.GetComponent<RectTransform>().sizeDelta = new Vector2(tamanoHUD.x, alto);
     }
 
     /// <summary>
@@ -371,7 +389,8 @@ public class OleadasManager : MonoBehaviour
         // Panel: ahora ocupa TODO el canvas
         var goPanel = new GameObject("PanelTutorial", typeof(RectTransform), typeof(Image));
         goPanel.transform.SetParent(goCanvas.transform, false);
-        goPanel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.72f);
+        imagenTutorial = goPanel.GetComponent<Image>();
+        imagenTutorial.color = Color.clear; // invisible hasta el primer paso
         var panelRect = goPanel.GetComponent<RectTransform>();
         panelRect.anchorMin = Vector2.zero;
         panelRect.anchorMax = Vector2.one;
@@ -623,6 +642,7 @@ public class OleadasManager : MonoBehaviour
 
         textoTutorial = null;
         panelTutorial = null;
+        imagenTutorial = null;
         flechaRenderer = null;
         objetivoResaltado = null;
     }

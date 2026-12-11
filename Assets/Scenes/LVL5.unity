@@ -1610,6 +1610,15 @@ MonoBehaviour:
   distanciaHUD: 1.5
   alturaHUD: 0
   tamanoHUD: {x: 1200, y: 180}
+  slidesTutorial:
+  - {fileID: 21300000, guid: 3b085a881bef1da469511ff8861fd592, type: 3}
+  - {fileID: 21300000, guid: 22dddd6b3ea3de347a19f0eb57f93547, type: 3}
+  - {fileID: 21300000, guid: 15ad97c0a7b029c40ae47e8b808f6405, type: 3}
+  - {fileID: 21300000, guid: 10ada955d6217d44e92bc4525ba5fd5b, type: 3}
+  - {fileID: 21300000, guid: 7078f2bd644bd8f4d9f31221d659e2ff, type: 3}
+  - {fileID: 21300000, guid: 9dd29a7fb678ed54d975f5e289f01f36, type: 3}
+  - {fileID: 21300000, guid: 7930929168c5b9b4abb395b24fe5e011, type: 3}
+  - {fileID: 21300000, guid: 2a8be94537988e04db6a431e49d647dc, type: 3}
   cartelGanaste: {fileID: 417054957}
   cartelPerdiste: {fileID: 1036637142}
 --- !u!4 &307859567
